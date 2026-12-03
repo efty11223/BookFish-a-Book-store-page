@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 520">
+  <rect width="360" height="520" fill="#e9e7dc"/>
+  <rect x="26" y="24" width="308" height="472" fill="#24483d"/>
+  <path d="M56 382h248" stroke="#d8c6a5" stroke-width="2"/>
+  <text x="180" y="240" fill="#f6f5f0" font-family="Georgia,serif" font-size="24" text-anchor="middle">A good book</text>
+  <text x="180" y="276" fill="#d8c6a5" font-family="Georgia,serif" font-size="15" text-anchor="middle">FOLIO EDITIONS</text>
+</svg>

@@ -32,10 +32,6 @@ userSchema.pre("save", async function hashPassword() {
   this.password = await bcrypt.hash(this.password, 12);
 });
 
-userSchema.methods.comparePassword = function comparePassword(password) {
-  return bcrypt.compare(password, this.password);
-};
-
 userSchema.set("toJSON", {
   transform(_document, result) {
     delete result.password;

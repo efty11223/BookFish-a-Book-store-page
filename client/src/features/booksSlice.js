@@ -13,7 +13,13 @@ export const fetchBook = createAsyncThunk("books/fetchOne", (id) =>
 
 const booksSlice = createSlice({
   name: "books",
-  initialState: { items: [], current: null, loading: false, error: null },
+  initialState: {
+    items: [],
+    current: null,
+    loading: false,
+    error: null,
+    fetchBooksRequestId: null,
+  },
   reducers: {
     clearCurrentBook(state) {
       state.current = null;
@@ -21,17 +27,22 @@ const booksSlice = createSlice({
   },
   extraReducers(builder) {
     builder
-      .addCase(fetchBooks.pending, (state) => {
+      .addCase(fetchBooks.pending, (state, action) => {
         state.loading = true;
         state.error = null;
+        state.fetchBooksRequestId = action.meta.requestId;
       })
       .addCase(fetchBooks.fulfilled, (state, action) => {
+        if (state.fetchBooksRequestId !== action.meta.requestId) return;
         state.items = action.payload.books;
         state.loading = false;
+        state.fetchBooksRequestId = null;
       })
       .addCase(fetchBooks.rejected, (state, action) => {
+        if (state.fetchBooksRequestId !== action.meta.requestId) return;
         state.loading = false;
         state.error = action.error.message;
+        state.fetchBooksRequestId = null;
       })
       .addCase(fetchBook.pending, (state) => {
         state.loading = true;

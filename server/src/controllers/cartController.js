@@ -3,7 +3,8 @@ import User from "../models/User.js";
 
 async function populatedCart(userId) {
   const user = await User.findById(userId).populate("cart.book");
-  return (user?.cart || [])
+  const cart = user?.cart ?? [];
+  return cart
     .filter((item) => item.book)
     .map((item) => ({
       book: item.book,

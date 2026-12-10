@@ -12,6 +12,16 @@ export async function listBooks(req, res) {
       { title: { $regex: safeSearchText, $options: "i" } },
       { author: { $regex: safeSearchText, $options: "i" } },
     ];
+
+    //This is kind of the same as, it's just adding the $or operator to the filter object:
+
+    //   const filter = {
+    //     ...filter,
+    //    $or: [
+    //          { title: { $regex: safeSearchText, $options: "i" } },
+    //          { author: { $regex: safeSearchText, $options: "i" } },
+    //         ],
+    //      };
   }
 
   const sortOptions = {

@@ -43,24 +43,13 @@ export default function Home() {
   const [emailError, setEmailError] = useState("");
 
   useEffect(() => {
-    dispatch(fetchBooks());
-  }, [dispatch]);
+    const timeoutId = window.setTimeout(() => {
+      dispatch(fetchBooks({ category, q: query.trim(), sort }));
+    }, 250);
+    return () => window.clearTimeout(timeoutId);
+  }, [dispatch, category, query, sort]);
 
-  const visibleBooks = useMemo(() => {
-    const search = query.trim().toLocaleLowerCase();
-    const filtered = books.filter(
-      (book) =>
-        (category === "All" || book.category === category) &&
-        (!search ||
-          `${book.title} ${book.author}`.toLocaleLowerCase().includes(search)),
-    );
-    return filtered.sort((a, b) => {
-      if (sort === "price-low") return a.price - b.price;
-      if (sort === "price-high") return b.price - a.price;
-      if (sort === "rating") return b.rating - a.rating;
-      return b.publishedYear - a.publishedYear;
-    });
-  }, [books, category, query, sort]);
+  const visibleBooks = books;
 
   const feature =
     books.find((book) => book.featured) ||
@@ -217,7 +206,9 @@ export default function Home() {
                 {booksError}
               </p>
               <button
-                onClick={() => dispatch(fetchBooks())}
+                onClick={() =>
+                  dispatch(fetchBooks({ category, q: query.trim(), sort }))
+                }
                 className="btn-secondary mt-4"
               >
                 Try again

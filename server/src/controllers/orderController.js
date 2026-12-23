@@ -6,24 +6,22 @@ export async function createOrder(req, res) {
   const user = await User.findById(req.user.id);
   if (!user?.cart.length)
     return res.status(400).json({ message: "Your bag is empty." });
-  const reservations = [];
-  let createdOrder;
+  const items = [];
+  let order;
   try {
-    const items = [];
     for (const entry of user.cart) {
       const book = await Book.findOneAndUpdate(
         { _id: entry.book, stock: { $gte: entry.quantity } },
         { $inc: { stock: -entry.quantity } },
         { new: true },
       );
-      if (!book)
-        throw Object.assign(
-          new Error(
-            "A book in your bag is no longer available in that quantity.",
-          ),
-          { status: 409 },
+      if (!book) {
+        const error = new Error(
+          "A book in your bag is no longer available in that quantity.",
         );
-      reservations.push({ bookId: book.id, quantity: entry.quantity });
+        error.status = 409;
+        throw error;
+      }
       items.push({
         book: book.id,
         quantity: entry.quantity,
@@ -31,25 +29,25 @@ export async function createOrder(req, res) {
       });
     }
     const subtotal = Number(
-      items
-        .reduce((sum, item) => sum + item.quantity * item.priceAtPurchase, 0)
-        .toFixed(2),
+      items.reduce(
+        (sum, item) => sum + item.quantity * item.priceAtPurchase,
+        0,
+      ).toFixed(2),
     );
-    const order = await Order.create({
+    order = await Order.create({
       user: user.id,
       items,
       subtotal,
       total: subtotal,
     });
-    createdOrder = order;
     user.cart = [];
     await user.save();
     return res.status(201).json({ order });
   } catch (error) {
-    if (createdOrder) await Order.deleteOne({ _id: createdOrder.id });
+    if (order) await Order.deleteOne({ _id: order.id });
     await Promise.all(
-      reservations.map(({ bookId, quantity }) =>
-        Book.updateOne({ _id: bookId }, { $inc: { stock: quantity } }),
+      items.map(({ book, quantity }) =>
+        Book.updateOne({ _id: book }, { $inc: { stock: quantity } }),
       ),
     );
     throw error;

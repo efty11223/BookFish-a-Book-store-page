@@ -74,5 +74,8 @@ export async function removeCartItem(req, res) {
     { $pull: { cart: { book: req.params.bookId } } },
     { new: true },
   );
+  if (!user) {
+    return res.status(404).json({ message: "User not found" });
+  }
   res.json({ items: await populatedCart(user.id) });
 }

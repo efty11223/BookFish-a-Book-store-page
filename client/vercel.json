@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://bookfish-a-book-store-page.onrender.com/api/:path*"
+    }
+  ]
+}

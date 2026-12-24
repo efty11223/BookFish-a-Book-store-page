@@ -18,6 +18,7 @@ export default function Header() {
   const navigate = useNavigate();
   const location = useLocation();
   const user = useSelector((state) => state.auth.user);
+  const isAdmin = user?.role === "admin";
   const darkMode = useSelector((state) => state.ui.darkMode);
   const count = useSelector((state) =>
     state.cart.items.reduce((sum, item) => sum + item.quantity, 0),
@@ -78,6 +79,22 @@ export default function Header() {
           </button>
           {user ? (
             <div className="flex items-center gap-2 ">
+              {isAdmin && (
+                <>
+                  <Link
+                    to="/admin/orders"
+                    className="hidden text-sm font-medium text-ink/75 hover:text-forest lg:inline"
+                  >
+                    Admin
+                  </Link>
+                  <Link
+                    to="/admin/users"
+                    className="hidden text-sm text-ink/75 hover:text-forest xl:inline"
+                  >
+                    Users
+                  </Link>
+                </>
+              )}
               <Link
                 to="/orders"
                 className="hidden max-w-24 truncate text-ink/75 hover:text-forest md:inline"

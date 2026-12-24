@@ -14,6 +14,7 @@ import Register from "./pages/Register.jsx";
 import Checkout from "./pages/Checkout.jsx";
 import Orders from "./pages/Orders.jsx";
 import AdminOrders from "./pages/AdminOrders.jsx";
+import AdminUsers from "./pages/AdminUsers.jsx";
 import Toast from "./components/Toast.jsx";
 
 function AppFrame() {
@@ -76,6 +77,14 @@ function AppFrame() {
           element={
             <ProtectedRoute admin>
               <AdminOrders />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/users"
+          element={
+            <ProtectedRoute admin>
+              <AdminUsers />
             </ProtectedRoute>
           }
         />

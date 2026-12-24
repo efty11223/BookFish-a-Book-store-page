@@ -41,7 +41,8 @@ A full-stack independent bookstore presented as a literary magazine. The client 
 4. Continue to checkout and place a **Pay on delivery / design preview** order. This records the order and adjusts stock; it does not collect payment.
 5. View previous orders under **Orders**.
 
-To try the admin API and screen, register a user, then set that user’s `role` to `admin` in MongoDB. The `/admin/orders` page and `/api/admin/*` endpoints require that role.
+To create the first admin, register an account, set `ADMIN_EMAIL` in `server/.env` to that account's email, and restart the API. Remove or clear `ADMIN_EMAIL` afterward. Existing admins can then promote or demote users from `/admin/users`.
+The `/admin/orders`, `/admin/users`, and `/api/admin/*` pages and endpoints require the `admin` role.
 
 ## API outline
 
@@ -51,5 +52,6 @@ To try the admin API and screen, register a user, then set that user’s `role` 
 - Authenticated `GET/POST /api/cart`, `PUT/DELETE /api/cart/:bookId`
 - Authenticated `POST /api/orders`, `GET /api/orders`, `GET /api/orders/:id`
 - Admin-only `GET /api/admin/orders`, `PUT /api/admin/orders/:id`
+- Admin-only `GET /api/admin/users`, `PATCH /api/admin/users/:id/role`
 
 The client sends API requests with credentials through Redux Toolkit async thunks. Set `VITE_API_URL` only when the API is not at `http://localhost:5000/api`.

@@ -1,5 +1,4 @@
 import mongoose from "mongoose";
-import bcrypt from "bcryptjs";
 
 const userSchema = new mongoose.Schema(
   {
@@ -11,8 +10,11 @@ const userSchema = new mongoose.Schema(
       lowercase: true,
       trim: true,
     },
+    // select: false means queries do not return the password unless we ask
+    // for it with .select("+password"), like we do in the login route.
     password: { type: String, required: true, minlength: 8, select: false },
     role: { type: String, enum: ["user", "admin"], default: "user" },
+    // The bag is saved on the user, so it is still there after logging in again.
     cart: [
       {
         book: {
@@ -24,20 +26,7 @@ const userSchema = new mongoose.Schema(
       },
     ],
   },
-  { timestamps: { createdAt: true, updatedAt: false } },
+  { timestamps: true },
 );
-
-userSchema.pre("save", async function hashPassword() {
-  if (!this.isModified("password")) return;
-  this.password = await bcrypt.hash(this.password, 12);
-});
-
-userSchema.set("toJSON", {
-  transform(_document, result) {
-    delete result.password;
-    delete result.__v;
-    return result;
-  },
-});
 
 export default mongoose.model("User", userSchema);

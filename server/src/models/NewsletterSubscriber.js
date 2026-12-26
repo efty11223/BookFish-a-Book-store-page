@@ -11,7 +11,7 @@ const newsletterSubscriberSchema = new mongoose.Schema(
     },
     subscribedAt: { type: Date, default: Date.now },
   },
-  { versionKey: false },
+  { timestamps: true },
 );
 
 export default mongoose.model(

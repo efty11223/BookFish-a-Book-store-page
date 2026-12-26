@@ -16,6 +16,8 @@ const orderSchema = new mongoose.Schema(
           required: true,
         },
         quantity: { type: Number, min: 1, required: true },
+        // We save the price at the time of buying, so the order total does
+        // not change later if the book price changes.
         priceAtPurchase: { type: Number, min: 0, required: true },
       },
     ],
@@ -27,7 +29,7 @@ const orderSchema = new mongoose.Schema(
       default: "pending",
     },
   },
-  { timestamps: { createdAt: true, updatedAt: false } },
+  { timestamps: true },
 );
 
 export default mongoose.model("Order", orderSchema);

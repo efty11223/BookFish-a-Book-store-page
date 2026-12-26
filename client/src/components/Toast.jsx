@@ -1,16 +1,7 @@
-import { useEffect } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { clearToast } from "../features/uiSlice.js";
+import { useShop } from "../context/ShopContext.jsx";
 
 export default function Toast() {
-  const dispatch = useDispatch();
-  const toast = useSelector((state) => state.ui.toast);
-
-  useEffect(() => {
-    if (!toast) return undefined;
-    const timer = window.setTimeout(() => dispatch(clearToast()), 2000);
-    return () => window.clearTimeout(timer);
-  }, [dispatch, toast]);
+  const { toast } = useShop();
 
   if (!toast) return null;
   const message = typeof toast === "string" ? toast : toast.message;

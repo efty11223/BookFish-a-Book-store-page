@@ -1,19 +1,19 @@
 import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
-import { registerUser } from "../features/authSlice.js";
+import { useShop } from "../context/ShopContext.jsx";
 
 export default function Register() {
-  const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
-  const { loading, error } = useSelector((state) => state.auth);
+  const { register } = useShop();
   const [values, setValues] = useState({
     name: "",
     email: "",
     password: "",
     confirmPassword: "",
   });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [validation, setValidation] = useState("");
   const strength = useMemo(() => {
     const points = [
@@ -34,6 +34,7 @@ export default function Register() {
   const submit = async (event) => {
     event.preventDefault();
     setValidation("");
+    setError("");
     if (values.name.trim().length < 2)
       return setValidation("Please enter a name of at least two characters.");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim()))
@@ -43,16 +44,17 @@ export default function Register() {
     if (values.password !== values.confirmPassword)
       return setValidation("Those passwords don’t match yet.");
     try {
-      await dispatch(
-        registerUser({
-          name: values.name.trim(),
-          email: values.email.trim(),
-          password: values.password,
-        }),
-      ).unwrap();
+      setLoading(true);
+      await register({
+        name: values.name.trim(),
+        email: values.email.trim(),
+        password: values.password,
+      });
       navigate(location.state?.from || "/", { replace: true });
-    } catch {
-      /* The slice exposes the server's validation message. */
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setLoading(false);
     }
   };
 

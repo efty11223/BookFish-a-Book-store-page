@@ -1,21 +1,41 @@
-import { useEffect } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import {
-  fetchAdminUsers,
-  updateAdminUserRole,
-} from "../features/usersSlice.js";
+import { useEffect, useState } from "react";
+import { apiRequest } from "../api.js";
+import { useShop } from "../context/ShopContext.jsx";
 
 export default function AdminUsers() {
-  const dispatch = useDispatch();
-  const currentUser = useSelector((state) => state.auth.user);
-  const { items, loading, error } = useSelector((state) => state.users);
+  const { user: currentUser } = useShop();
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    dispatch(fetchAdminUsers());
-  }, [dispatch]);
+    async function loadUsers() {
+      try {
+        setLoading(true);
+        const data = await apiRequest("/admin/users");
+        setItems(data.users);
+      } catch (requestError) {
+        setError(requestError.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadUsers();
+  }, []);
 
-  const changeRole = (userId, role) => {
-    dispatch(updateAdminUserRole({ userId, role }));
+  const changeRole = async (userId, role) => {
+    try {
+      setError("");
+      const data = await apiRequest(`/admin/users/${userId}/role`, {
+        method: "PATCH",
+        body: JSON.stringify({ role }),
+      });
+      setItems((users) =>
+        users.map((user) => (user._id === userId ? data.user : user)),
+      );
+    } catch (requestError) {
+      setError(requestError.message);
+    }
   };
 
   return (

@@ -1,27 +1,20 @@
 import { Link } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
 import { ShoppingBag, Star } from "lucide-react";
-import { addCartItem, addGuestItem } from "../features/cartSlice.js";
-import { showToast } from "../features/uiSlice.js";
+import { useShop } from "../context/ShopContext.jsx";
 import BookCover from "./BookCover.jsx";
 
 export default function BookCard({ book }) {
-  const dispatch = useDispatch();
-  const user = useSelector((state) => state.auth.user);
+  const { addToBag: addBookToBag, showToast } = useShop();
 
   const addToBag = async () => {
     try {
-      if (user)
-        await dispatch(addCartItem({ bookId: book._id, quantity: 1 })).unwrap();
-      else dispatch(addGuestItem({ book, quantity: 1 }));
-      dispatch(showToast("Added to bag"));
+      await addBookToBag(book, 1);
+      showToast("Added to bag");
     } catch (error) {
-      dispatch(
-        showToast({
-          message: error.message || "Could not add this book to your bag.",
-          type: "error",
-        }),
-      );
+      showToast({
+        message: error.message || "Could not add this book to your bag.",
+        type: "error",
+      });
     }
   };
 
@@ -66,6 +59,7 @@ export default function BookCard({ book }) {
     </article>
   );
 }
+
 
 export function BookCardSkeleton() {
   return (

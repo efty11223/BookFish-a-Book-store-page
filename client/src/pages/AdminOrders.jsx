@@ -1,16 +1,46 @@
-import { useEffect } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import {
-  fetchAdminOrders,
-  updateAdminOrderStatus,
-} from "../features/ordersSlice.js";
+import { useEffect, useState } from "react";
+import { apiRequest } from "../api.js";
 
 export default function AdminOrders() {
-  const dispatch = useDispatch();
-  const { adminItems, loading, error } = useSelector((state) => state.orders);
+  const [adminItems, setAdminItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
   useEffect(() => {
-    dispatch(fetchAdminOrders());
-  }, [dispatch]);
+    async function loadOrders() {
+      try {
+        setLoading(true);
+        const data = await apiRequest("/admin/orders");
+        setAdminItems(data.orders);
+      } catch (requestError) {
+        setError(requestError.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadOrders();
+  }, []);
+
+  const changeStatus = async (orderId, status) => {
+    try {
+      setError("");
+      const data = await apiRequest(`/admin/orders/${orderId}`, {
+        method: "PUT",
+        body: JSON.stringify({ status }),
+      });
+      // Update the status in our list too, so the page matches the server.
+      setAdminItems((orders) =>
+        orders.map((order) =>
+          order._id === orderId
+            ? { ...order, status: data.order.status }
+            : order,
+        ),
+      );
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  };
+
   return (
     <main className="mx-auto max-w-[1200px] px-4 py-10 md:px-6 md:py-14">
       <p className="mb-3 text-[11px] font-semibold uppercase tracking-magazine text-ink/55">
@@ -47,12 +77,7 @@ export default function AdminOrders() {
                 aria-label={`Order status for ${order._id}`}
                 value={order.status}
                 onChange={(event) =>
-                  dispatch(
-                    updateAdminOrderStatus({
-                      orderId: order._id,
-                      status: event.target.value,
-                    }),
-                  )
+                  changeStatus(order._id, event.target.value)
                 }
                 className="rounded-lg border border-line bg-paper px-3 py-2 text-sm focus:border-forest focus:outline-none focus:ring-1 focus:ring-forest"
               >

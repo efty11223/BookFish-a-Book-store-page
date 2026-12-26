@@ -1,34 +1,29 @@
-import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { Minus, Plus, X } from "lucide-react";
-import {
-  addCartItem,
-  removeCartItem,
-  updateCartItem,
-  addGuestItem,
-  updateGuestItem,
-  removeGuestItem,
-} from "../features/cartSlice.js";
-import { closeBag } from "../features/uiSlice.js";
+import { useShop } from "../context/ShopContext.jsx";
 import BookCover from "./BookCover.jsx";
 
 export default function BagDrawer() {
-  const dispatch = useDispatch();
-  const { bagOpen } = useSelector((state) => state.ui);
-  const { user } = useSelector((state) => state.auth);
-  const { items, loading, error } = useSelector((state) => state.cart);
+  const {
+    bagOpen,
+    user,
+    cartItems: items,
+    cartLoading: loading,
+    cartError: error,
+    closeBag,
+    updateQuantity,
+    removeFromBag,
+  } = useShop();
   const subtotal = items.reduce(
     (sum, item) => sum + item.book.price * item.quantity,
     0,
   );
 
   const changeQuantity = (item, quantity) => {
-    if (user) dispatch(updateCartItem({ bookId: item.book._id, quantity }));
-    else dispatch(updateGuestItem({ bookId: item.book._id, quantity }));
+    updateQuantity(item.book._id, quantity);
   };
   const remove = (item) => {
-    if (user) dispatch(removeCartItem(item.book._id));
-    else dispatch(removeGuestItem(item.book._id));
+    removeFromBag(item.book._id);
   };
 
   return (
@@ -36,7 +31,7 @@ export default function BagDrawer() {
       {bagOpen && (
         <button
           aria-label="Close bag"
-          onClick={() => dispatch(closeBag())}
+          onClick={() => closeBag()}
           className="fixed inset-0 z-40 bg-ink/45"
         />
       )}
@@ -55,7 +50,7 @@ export default function BagDrawer() {
             </h2>
           </div>
           <button
-            onClick={() => dispatch(closeBag())}
+            onClick={() => closeBag()}
             aria-label="Close bag"
             className="p-2"
           >
@@ -82,7 +77,7 @@ export default function BagDrawer() {
                 <div className="flex min-w-0 flex-1 flex-col">
                   <Link
                     to={`/books/${item.book._id}`}
-                    onClick={() => dispatch(closeBag())}
+                    onClick={() => closeBag()}
                     className="font-serif text-lg leading-tight"
                   >
                     {item.book.title}
@@ -128,7 +123,7 @@ export default function BagDrawer() {
               <p className="font-serif text-2xl">Your bag is empty</p>
               <Link
                 to="/#the-shelf"
-                onClick={() => dispatch(closeBag())}
+                onClick={() => closeBag()}
                 className="btn-secondary mt-5"
               >
                 Browse the shelf
@@ -143,7 +138,7 @@ export default function BagDrawer() {
           </div>
           <Link
             to={items.length ? "/checkout" : "#"}
-            onClick={() => items.length && dispatch(closeBag())}
+            onClick={() => items.length && closeBag()}
             className={`btn-primary w-full ${!items.length || loading ? "pointer-events-none opacity-50" : ""}`}
           >
             Checkout

@@ -1,16 +1,28 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
-import { fetchOrders } from "../features/ordersSlice.js";
+import { apiRequest } from "../api.js";
 import BookCover from "../components/BookCover.jsx";
 
 export default function Orders() {
-  const dispatch = useDispatch();
   const [params] = useSearchParams();
-  const { items, loading, error } = useSelector((state) => state.orders);
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
   useEffect(() => {
-    dispatch(fetchOrders());
-  }, [dispatch]);
+    async function loadOrders() {
+      try {
+        setLoading(true);
+        const data = await apiRequest("/orders");
+        setItems(data.orders);
+      } catch (requestError) {
+        setError(requestError.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadOrders();
+  }, []);
 
   return (
     <main className="mx-auto max-w-[1200px] px-4 py-10 md:px-6 md:py-14">

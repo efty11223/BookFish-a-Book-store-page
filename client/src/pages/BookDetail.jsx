@@ -1,40 +1,55 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, Minus, Plus, ShoppingBag, Star } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
-import { clearCurrentBook, fetchBook } from "../features/booksSlice.js";
-import { addCartItem, addGuestItem } from "../features/cartSlice.js";
-import { openBag, showToast } from "../features/uiSlice.js";
+import { apiRequest } from "../api.js";
+import { useShop } from "../context/ShopContext.jsx";
 import BookCard from "../components/BookCard.jsx";
 import BookCover from "../components/BookCover.jsx";
 
 export default function BookDetail() {
   const { id } = useParams();
-  const dispatch = useDispatch();
   const navigate = useNavigate();
-  const {
-    current: book,
-    items: books,
-    loading,
-    error,
-  } = useSelector((state) => state.books);
-  const user = useSelector((state) => state.auth.user);
+  const { addToBag: addBookToBag, openBag, showToast } = useShop();
+  const [book, setBook] = useState(null);
+  const [related, setRelated] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [actionError, setActionError] = useState("");
 
   useEffect(() => {
-    dispatch(fetchBook(id));
-    return () => dispatch(clearCurrentBook());
-  }, [dispatch, id]);
+    async function loadBook() {
+      try {
+        setLoading(true);
+        setError("");
+        setBook(null);
+        const data = await apiRequest(`/books/${id}`);
+        setBook(data.book);
+
+        // Shelf neighbors: other books from the same category.
+        const relatedData = await apiRequest(
+          `/books?category=${encodeURIComponent(data.book.category)}`,
+        );
+        setRelated(
+          relatedData.books
+            .filter((item) => item._id !== data.book._id)
+            .slice(0, 4),
+        );
+      } catch (requestError) {
+        setError(requestError.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadBook();
+  }, [id]);
 
   const addToBag = async () => {
     setActionError("");
     try {
-      if (user)
-        await dispatch(addCartItem({ bookId: book._id, quantity })).unwrap();
-      else dispatch(addGuestItem({ book, quantity }));
-      dispatch(showToast({ message: "Added to bag", type: "success" }));
-      dispatch(openBag());
+      await addBookToBag(book, quantity);
+      showToast({ message: "Added to bag", type: "success" });
+      openBag();
     } catch (requestError) {
       setActionError(requestError.message);
     }
@@ -57,9 +72,6 @@ export default function BookDetail() {
         </Link>
       </div>
     );
-  const related = books
-    .filter((item) => item.category === book.category && item._id !== book._id)
-    .slice(0, 4);
 
   return (
     <main className="mx-auto max-w-[1200px] px-4 py-8 md:px-6 md:py-12">

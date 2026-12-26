@@ -1,29 +1,34 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
 import { Eye, EyeOff } from "lucide-react";
-import { loginUser } from "../features/authSlice.js";
+import { useShop } from "../context/ShopContext.jsx";
 
 export default function Login() {
-  const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
-  const { loading, error } = useSelector((state) => state.auth);
+  const { login } = useShop();
   const [values, setValues] = useState({
     email: "",
     password: "",
     remember: false,
   });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [resetMessage, setResetMessage] = useState("");
 
   const submit = async (event) => {
     event.preventDefault();
     try {
-      await dispatch(loginUser(values)).unwrap();
+      setLoading(true);
+      setError("");
+      await login(values);
+      // Go back to the page the user wanted, or home if there was none.
       navigate(location.state?.from || "/", { replace: true });
-    } catch {
-      /* The slice exposes the server's validation message. */
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setLoading(false);
     }
   };
 

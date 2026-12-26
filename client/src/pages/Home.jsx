@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowRight, ArrowUpRight, Search } from "lucide-react";
-import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
-import { fetchBooks } from "../features/booksSlice.js";
-import { subscribeNewsletter } from "../features/uiSlice.js";
+import { apiRequest } from "../api.js";
 import BookCard, { BookCardSkeleton } from "../components/BookCard.jsx";
 import BookCover from "../components/BookCover.jsx";
 
@@ -29,25 +27,49 @@ const issueDate = new Intl.DateTimeFormat("en-US", {
 }).format(new Date());
 
 export default function Home() {
-  const dispatch = useDispatch();
-  const {
-    items: books,
-    loading: booksLoading,
-    error: booksError,
-  } = useSelector((state) => state.books);
-  const newsletter = useSelector((state) => state.ui.newsletter);
+  const [books, setBooks] = useState([]);
+  const [booksLoading, setBooksLoading] = useState(false);
+  const [booksError, setBooksError] = useState("");
   const [category, setCategory] = useState("All");
   const [sort, setSort] = useState("newest");
   const [query, setQuery] = useState("");
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState("");
+  const [newsletter, setNewsletter] = useState({
+    loading: false,
+    message: "",
+    error: "",
+  });
 
+  // The server does the filtering, searching and sorting. We just send
+  // the category, search text and sort choice as query parameters.
+  async function loadBooks() {
+    try {
+      setBooksLoading(true);
+      setBooksError("");
+      const params = new URLSearchParams();
+      if (category) params.set("category", category);
+      if (query.trim()) params.set("q", query.trim());
+      if (sort) params.set("sort", sort);
+      const data = await apiRequest(`/books?${params.toString()}`);
+      setBooks(data.books);
+    } catch (error) {
+      setBooksError(error.message);
+    } finally {
+      setBooksLoading(false);
+    }
+  }
+
+  // Wait a little after typing before searching, so we do not send a
+  // request for every single letter.
   useEffect(() => {
-    const timeoutId = window.setTimeout(() => {
-      dispatch(fetchBooks({ category, q: query.trim(), sort }));
+    const timeoutId = setTimeout(() => {
+      loadBooks();
     }, 250);
-    return () => window.clearTimeout(timeoutId);
-  }, [dispatch, category, query, sort]);
+    return () => clearTimeout(timeoutId);
+    // loadBooks uses the three values below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [category, query, sort]);
 
   const visibleBooks = books;
 
@@ -62,14 +84,23 @@ export default function Home() {
     [books],
   );
 
-  const submitNewsletter = (event) => {
+  const submitNewsletter = async (event) => {
     event.preventDefault();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setEmailError("That email address needs another look.");
       return;
     }
     setEmailError("");
-    dispatch(subscribeNewsletter(email.trim()));
+    try {
+      setNewsletter({ loading: true, message: "", error: "" });
+      const data = await apiRequest("/newsletter", {
+        method: "POST",
+        body: JSON.stringify({ email: email.trim() }),
+      });
+      setNewsletter({ loading: false, message: data.message, error: "" });
+    } catch (error) {
+      setNewsletter({ loading: false, message: "", error: error.message });
+    }
   };
 
   const clearSearch = () => {
@@ -206,9 +237,7 @@ export default function Home() {
                 {booksError}
               </p>
               <button
-                onClick={() =>
-                  dispatch(fetchBooks({ category, q: query.trim(), sort }))
-                }
+                onClick={loadBooks}
                 className="btn-secondary mt-4"
               >
                 Try again

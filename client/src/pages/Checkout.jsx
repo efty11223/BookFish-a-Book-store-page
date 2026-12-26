@@ -1,16 +1,14 @@
-import { useDispatch, useSelector } from "react-redux";
+import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { clearCart } from "../features/cartSlice.js";
-import { closeBag } from "../features/uiSlice.js";
-import { placeOrder } from "../features/ordersSlice.js";
+import { apiRequest } from "../api.js";
+import { useShop } from "../context/ShopContext.jsx";
 import BookCover from "../components/BookCover.jsx";
 
 export default function Checkout() {
-  const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { user } = useSelector((state) => state.auth);
-  const { items } = useSelector((state) => state.cart);
-  const { loading, error } = useSelector((state) => state.orders);
+  const { user, cartItems: items, clearBag, closeBag } = useShop();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const subtotal = items.reduce(
     (sum, item) => sum + item.book.price * item.quantity,
     0,
@@ -31,11 +29,17 @@ export default function Checkout() {
     return <Navigate to="/login" replace state={{ from: "/checkout" }} />;
 
   const checkout = async () => {
-    const result = await dispatch(placeOrder());
-    if (placeOrder.fulfilled.match(result)) {
-      dispatch(clearCart());
-      dispatch(closeBag());
+    try {
+      setLoading(true);
+      setError("");
+      await apiRequest("/orders", { method: "POST", body: "{}" });
+      clearBag();
+      closeBag();
       navigate("/orders?placed=1");
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setLoading(false);
     }
   };
 

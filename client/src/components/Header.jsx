@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LogOut, Menu, Moon, Search, ShoppingBag, Sun, X } from "lucide-react";
-import { logoutUser } from "../features/authSlice.js";
-import { openBag, toggleDarkMode } from "../features/uiSlice.js";
+import { useShop } from "../context/ShopContext.jsx";
 
 const links = [
   ["Cover Story", "#cover-story"],
@@ -14,21 +12,18 @@ const links = [
 ];
 
 export default function Header() {
-  const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
-  const user = useSelector((state) => state.auth.user);
+  const { user, darkMode, cartItems, logout, openBag, toggleDarkMode } =
+    useShop();
   const isAdmin = user?.role === "admin";
-  const darkMode = useSelector((state) => state.ui.darkMode);
-  const count = useSelector((state) =>
-    state.cart.items.reduce((sum, item) => sum + item.quantity, 0),
-  );
+  const count = cartItems.reduce((sum, item) => sum + item.quantity, 0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => setMobileMenuOpen(false), [location.pathname]);
 
   const onLogout = async () => {
-    await dispatch(logoutUser());
+    await logout();
     navigate("/");
   };
   const navigation = (className = "") => (
@@ -71,7 +66,7 @@ export default function Header() {
             <Search size={18} />
           </a>
           <button
-            onClick={() => dispatch(toggleDarkMode())}
+            onClick={() => toggleDarkMode()}
             aria-label={`Switch to ${darkMode ? "light" : "dark"} mode`}
             className="text-ink/70 transition-colors hover:text-forest"
           >
@@ -118,7 +113,7 @@ export default function Header() {
             </Link>
           )}
           <button
-            onClick={() => dispatch(openBag())}
+            onClick={() => openBag()}
             className="flex items-center gap-1.5 text-sm"
             aria-label={`Open bag, ${count} items`}
           >
